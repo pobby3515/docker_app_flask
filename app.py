@@ -16,6 +16,18 @@ except ImportError:
     except Exception as e:
         print(f"自動安裝 cryptography 失敗: {e}。這可能會導致您與 MySQL 8.4+ 的連線失敗。請手動執行: pip install cryptography")
 
+# 自動檢測並安裝 google-cloud-storage 以支援 GCP Cloud Storage 瀏覽
+try:
+    from google.cloud import storage
+except ImportError:
+    print("正在自動為您安裝 google-cloud-storage 套件以支援 GCP 雲端儲存空間瀏覽...")
+    try:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "google-cloud-storage"])
+        print("google-cloud-storage 安裝成功！")
+        from google.cloud import storage
+    except Exception as e:
+        print(f"自動安裝 google-cloud-storage 失敗: {e}。這可能會導致 GCP 瀏覽功能不可用。請手動執行: pip install google-cloud-storage")
+
 app = Flask(__name__)
 
 # 資料庫連線配置
@@ -172,6 +184,50 @@ def handle_user():
                 connection.close()
         except Exception as e:
             return jsonify({"error": str(e)}), 500
+
+@app.route('/gcp', methods=['GET'])
+def gcp_page():
+    """回傳 GCP 瀏覽專案 storage bucket 的 HTML 網頁"""
+    return render_template('gcp.html')
+
+@app.route('/gcp/buckets', methods=['GET'])
+def get_gcp_buckets():
+    """使用 Application Default Credentials 讀取指定 project 的 GCS buckets"""
+    project_id = request.args.get('project_id')
+    if not project_id:
+        return jsonify({"error": "Missing project_id"}), 400
+        
+    try:
+        # 優先尋找專案根目錄下的 gcp-key.json 金鑰檔案
+        key_path = os.path.join(os.path.dirname(__file__), 'gcp-key.json')
+        if os.path.exists(key_path):
+            print("偵測到 gcp-key.json，正在以服務帳戶金鑰載入憑證...")
+            client = storage.Client.from_service_account_json(key_path, project=project_id)
+        else:
+            print("未偵測到 gcp-key.json，採用系統 Application Default Credentials (ADC)...")
+            client = storage.Client(project=project_id)
+            
+        buckets = list(client.list_buckets())
+        
+        # 轉換成 JSON 回傳
+        bucket_list = []
+        for b in buckets:
+            bucket_list.append({
+                "name": b.name,
+                "time_created": b.time_created.strftime('%Y-%m-%d %H:%M:%S') if b.time_created else "未知",
+                "location": b.location if hasattr(b, 'location') else "未知",
+                "storage_class": b.storage_class if hasattr(b, 'storage_class') else "未知"
+            })
+        return jsonify(bucket_list), 200
+    except Exception as e:
+        import traceback
+        traceback.print_exc()  # 在本機控制台印出詳細錯誤日誌，方便排查
+        error_msg = str(e)
+        if "Could not automatically determine credentials" in error_msg or "DefaultCredentialsError" in error_msg or "Anonymous caller" in error_msg:
+            return jsonify({
+                "error": "無法載入 GCP 憑證。請執行 'gcloud auth application-default login' 登入，或在專案根目錄下放置 gcp-key.json 金鑰檔案。"
+            }), 401
+        return jsonify({"error": error_msg}), 500
 
 if __name__ == "__main__":
     app.run(host='0.0.0.0', port=5000)

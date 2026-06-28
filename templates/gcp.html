@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCP Cloud Storage 瀏覽器</title>
+    <!-- 引入 Outfit 科技感字體與 Google Material Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d111d;
+            --panel-bg: rgba(20, 26, 46, 0.4);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --gcp-blue: #4285f4;
+            --gcp-red: #ea4335;
+            --gcp-yellow: #fbbc05;
+            --gcp-green: #34a853;
+            --primary-gradient: linear-gradient(135deg, #4285f4 0%, #34a853 50%, #fbbc05 100%);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(66, 133, 244, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(52, 168, 83, 0.06) 0%, transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(251, 188, 5, 0.04) 0%, transparent 50%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2.5rem;
+            overflow-x: hidden;
+        }
+
+        /* 導覽列與標題 */
+        .header {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            animation: fadeInDown 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .logo-area span.icon {
+            font-size: 2.5rem;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-area h1 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .btn-back {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.6rem 1.2rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(-3px);
+        }
+
+        /* 主容器 */
+        .main-container {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        /* 玻璃面板 */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 搜尋表單 */
+        .search-box {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+
+        @media (max-width: 768px) {
+            .search-box {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        .input-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+        }
+
+        input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1rem 1.2rem;
+            color: var(--text-primary);
+            font-size: 1.05rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--gcp-blue);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 4px rgba(66, 133, 244, 0.2);
+        }
+
+        button.btn-search {
+            background: var(--gcp-blue);
+            border: none;
+            border-radius: 14px;
+            padding: 1rem 2rem;
+            color: #ffffff;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(66, 133, 244, 0.3);
+        }
+
+        button.btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 22px rgba(66, 133, 244, 0.5);
+            background: #3367d6;
+        }
+
+        button.btn-search:active {
+            transform: translateY(0);
+        }
+
+        /* Buckets 列表與網格 */
+        .bucket-section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .bucket-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        /* 儲存貯體卡片 */
+        .bucket-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 18px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.5rem;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bucket-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--gcp-blue);
+            opacity: 0.6;
+        }
+
+        .bucket-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(66, 133, 244, 0.3);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .bucket-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .bucket-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-all;
+            line-height: 1.3;
+        }
+
+        .btn-console {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            border-radius: 8px;
+            padding: 0.35rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .btn-console:hover {
+            background: rgba(66, 133, 244, 0.1);
+            color: var(--gcp-blue);
+            border-color: rgba(66, 133, 244, 0.3);
+        }
+
+        .bucket-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.6rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .badge-location {
+            background: rgba(52, 168, 83, 0.1);
+            color: #81c784;
+            border-color: rgba(52, 168, 83, 0.2);
+        }
+
+        .badge-class {
+            background: rgba(251, 188, 5, 0.1);
+            color: #ffd54f;
+            border-color: rgba(251, 188, 5, 0.2);
+        }
+
+        .bucket-footer {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 0.8rem;
+        }
+
+        .bucket-footer span {
+            font-size: 1rem;
+        }
+
+        /* 載入指示器 */
+        .loader-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            padding: 4rem 0;
+        }
+
+        .spinner {
+            width: 45px;
+            height: 45px;
+            border: 4px solid rgba(255, 255, 255, 0.05);
+            border-top-color: var(--gcp-blue);
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+        }
+
+        /* 錯誤警報框 */
+        .error-alert {
+            background: rgba(234, 67, 37, 0.08);
+            border: 1px solid rgba(234, 67, 37, 0.2);
+            border-radius: 18px;
+            padding: 1.5rem 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            color: #ff8a80;
+        }
+
+        .error-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .error-body {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: var(--text-primary);
+        }
+
+        .error-action-box {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 0.9rem;
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: #ffd54f;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-copy {
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            color: var(--text-primary);
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-copy:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .no-data-placeholder {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 4rem 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .no-data-placeholder span {
+            font-size: 3rem;
+            color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* 動畫 */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部導覽 -->
+    <div class="header">
+        <div class="logo-area">
+            <span class="icon material-icons">cloud_queue</span>
+            <h1>GCP Cloud Storage Explorer</h1>
+        </div>
+        <a href="/user" class="btn-back">
+            <span class="material-icons">people</span>
+            返回用戶管理
+        </a>
+    </div>
+
+    <!-- 主面板 -->
+    <div class="main-container">
+        <!-- 搜尋與設定面板 -->
+        <div class="glass-panel">
+            <form id="searchForm" class="search-box">
+                <div class="input-group">
+                    <label for="projectId">GCP Project ID</label>
+                    <input type="text" id="projectId" placeholder="例如: my-gcp-project-123" required autocomplete="off">
+                </div>
+                <button type="submit" class="btn-search">
+                    <span class="material-icons">search</span>
+                    瀏覽儲存空間
+                </button>
+            </form>
+        </div>
+
+        <!-- 儲存貯體展示面板 -->
+        <div class="glass-panel" id="resultsPanel" style="display: none;">
+            <div class="bucket-section-title">
+                <h2 id="resultsTitle">Buckets 列表</h2>
+                <div class="badge badge-location" id="totalCount">0 Buckets</div>
+            </div>
+            
+            <div id="contentArea">
+                <!-- 動態注入內容 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const searchForm = document.getElementById('searchForm');
+        const projectIdInput = document.getElementById('projectId');
+        const resultsPanel = document.getElementById('resultsPanel');
+        const resultsTitle = document.getElementById('resultsTitle');
+        const totalCount = document.getElementById('totalCount');
+        const contentArea = document.getElementById('contentArea');
+
+        // 表單送出
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const projectId = projectIdInput.value.trim();
+            if (!projectId) return;
+
+            // 顯示結果面板，並呈下載入動畫
+            resultsPanel.style.display = 'block';
+            contentArea.innerHTML = `
+                <div class="loader-container">
+                    <div class="spinner"></div>
+                    <div style="color: var(--text-secondary)">正在與 GCP 安全管道通訊中...</div>
+                </div>
+            `;
+            resultsTitle.textContent = `專案 "${projectId}" 的儲存貯體`;
+            totalCount.style.display = 'none';
+
+            try {
+                const response = await fetch(`/gcp/buckets?project_id=${encodeURIComponent(projectId)}`);
+                const data = await response.json();
+
+                if (response.ok) {
+                    renderBuckets(data, projectId);
+                } else {
+                    renderError(data.error);
+                }
+            } catch (error) {
+                renderError('與本地 Flask 伺服器連線失敗。請確認伺服器正在正常運行。');
+            }
+        });
+
+        // 渲染 Buckets 列表
+        function renderBuckets(buckets, projectId) {
+            totalCount.style.display = 'block';
+            totalCount.textContent = `${buckets.length} 個儲存貯體`;
+
+            if (buckets.length === 0) {
+                contentArea.innerHTML = `
+                    <div class="no-data-placeholder">
+                        <span class="material-icons">info_outline</span>
+                        <div>在此專案下未找到任何 Cloud Storage Buckets。</div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="bucket-grid">';
+            buckets.forEach(bucket => {
+                const consoleUrl = `https://console.cloud.google.com/storage/browser/${bucket.name}?project=${encodeURIComponent(projectId)}`;
+                html += `
+                    <div class="bucket-card">
+                        <div class="bucket-header">
+                            <div class="bucket-name">${escapeHTML(bucket.name)}</div>
+                            <a href="${consoleUrl}" target="_blank" class="btn-console" title="在 GCP Console 中開啟">
+                                <span class="material-icons" style="font-size: 1.2rem;">open_in_new</span>
+                            </a>
+                        </div>
+                        <div class="bucket-details">
+                            <span class="badge badge-location">${escapeHTML(bucket.location)}</span>
+                            <span class="badge badge-class">${escapeHTML(bucket.storage_class)}</span>
+                        </div>
+                        <div class="bucket-footer">
+                            <span class="material-icons">calendar_today</span>
+                            建立時間: ${escapeHTML(bucket.time_created)}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            contentArea.innerHTML = html;
+        }
+
+        // 渲染錯誤警報框
+        function renderError(errorMessage) {
+            totalCount.style.display = 'none';
+            
+            // 判斷是否為憑證錯誤
+            const isCredsError = errorMessage.includes('gcloud auth application-default login') || 
+                                 errorMessage.includes('credentials') || 
+                                 errorMessage.includes('GCP 憑證') || 
+                                 errorMessage.includes('Anonymous caller');
+
+            if (isCredsError) {
+                contentArea.innerHTML = `
+                    <div class="error-alert">
+                        <div class="error-title-row">
+                            <span class="material-icons">vpn_key_off</span>
+                            <span>未偵測到 GCP 驗證憑證</span>
+                        </div>
+                        <div class="error-body">
+                            系統無法尋找到可用的 GCP 連線憑證。請選擇以下任一方式進行驗證：
+                            <br><br>
+                            <strong>方法 A：使用 gcloud 本地登入認證 (ADC)</strong><br>
+                            請在您本機的終端機執行以下指令：
+                        </div>
+                        <div class="error-action-box">
+                            <span id="cmdText">gcloud auth application-default login</span>
+                            <button class="btn-copy" onclick="copyCommand()">複製指令</button>
+                        </div>
+                        <div class="error-body" style="margin-top: 1rem;">
+                            <strong>方法 B：使用服務帳戶金鑰 JSON 檔 (推薦，最穩健)</strong><br>
+                            請在 Google Cloud Console 下載您服務帳戶的金鑰 JSON 檔，將其重新命名為 <code>gcp-key.json</code> 並放置於您的專案根目錄下，系統會優先自動偵測並讀取它！
+                        </div>
+                        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">
+                            設定完成後，即可直接在此頁面重新輸入 Project ID 進行查詢。
+                        </div>
+                    </div>
+                `;
+            } else {
+                contentArea.innerHTML = `
+                    <div class="error-alert">
+                        <div class="error-title-row">
+                            <span class="material-icons">error_outline</span>
+                            <span>查詢失敗</span>
+                        </div>
+                        <div class="error-body">
+                            ${escapeHTML(errorMessage)}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // 複製指令
+        function copyCommand() {
+            const cmdText = document.getElementById('cmdText').textContent;
+            navigator.clipboard.writeText(cmdText);
+            alert('指令已複製到剪貼簿！');
+        }
+
+        // 防 XSS 注入
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+    </script>
+</body>
+</html>

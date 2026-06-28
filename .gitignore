@@ -12,3 +12,6 @@ build/
 dist/
 .lock
 uv.lock
+
+# GCP private service account keys
+gcp-key.json
