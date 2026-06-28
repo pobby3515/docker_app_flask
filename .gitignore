@@ -1,0 +1,14 @@
+# Database directories (Docker volumes)
+db_data/
+db_date/
+
+# Python dependencies & cache
+__pycache__/
+*.pyc
+.venv/
+.python-version
+*.egg-info/
+build/
+dist/
+.lock
+uv.lock

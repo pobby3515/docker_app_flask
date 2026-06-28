@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用戶管理系統 - User Management</title>
+    <!-- 引入 modern 科技感字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(255, 255, 255, 0.03);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary-gradient: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+            --accent-color: #00f2fe;
+            --danger-gradient: linear-gradient(135deg, #ff0844 0%, #ffb199 100%);
+            --danger-color: #ff0844;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 242, 254, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(79, 172, 254, 0.05) 0%, transparent 40%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 2.5rem;
+            animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+        }
+
+        /* 玻璃擬態面板 */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-panel:hover {
+            box-shadow: 0 20px 50px rgba(0, 242, 254, 0.1);
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        /* 表單樣式 */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.9rem 1.2rem;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 4px rgba(0, 242, 254, 0.15);
+        }
+
+        button.btn-submit {
+            width: 100%;
+            background: var(--primary-gradient);
+            border: none;
+            border-radius: 12px;
+            padding: 1rem;
+            color: #0b0f19;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(0, 242, 254, 0.3);
+        }
+
+        button.btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 22px rgba(0, 242, 254, 0.5);
+            filter: brightness(1.1);
+        }
+
+        button.btn-submit:active {
+            transform: translateY(0);
+        }
+
+        /* 右側用戶清單 */
+        .user-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .user-count {
+            background: rgba(0, 242, 254, 0.1);
+            color: var(--accent-color);
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid rgba(0, 242, 254, 0.2);
+        }
+
+        .user-cards-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 480px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        /* 滾動條美化 */
+        .user-cards-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .user-cards-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.01);
+            border-radius: 10px;
+        }
+        .user-cards-container::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        .user-cards-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 242, 254, 0.3);
+        }
+
+        .no-data {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 3rem 0;
+            font-size: 0.95rem;
+        }
+
+        /* 用戶卡片 */
+        .user-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.2rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .user-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(0, 242, 254, 0.2);
+            transform: translateX(5px);
+        }
+
+        .user-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .user-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .user-age {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .btn-delete {
+            background: rgba(255, 8, 68, 0.1);
+            border: 1px solid rgba(255, 8, 68, 0.2);
+            color: #ff758c;
+            border-radius: 10px;
+            padding: 0.5rem 0.9rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-delete:hover {
+            background: var(--danger-gradient);
+            color: #0b0f19;
+            box-shadow: 0 4px 12px rgba(255, 8, 68, 0.3);
+            border-color: transparent;
+            transform: scale(1.05);
+        }
+
+        /* Toast 提示 */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: rgba(11, 15, 25, 0.9);
+            border: 1px solid var(--accent-color);
+            box-shadow: 0 8px 32px rgba(0, 242, 254, 0.2);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            color: var(--text-primary);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transform: translateY(150%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+        }
+
+        .toast-success {
+            border-color: #10b981;
+            box-shadow: 0 8px 32px rgba(16, 185, 129, 0.2);
+        }
+
+        /* 動畫 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .fade-out {
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 左側：新增用戶表單 -->
+        <div class="glass-panel">
+            <h2>新增用戶資料</h2>
+            <form id="userForm">
+                <div class="form-group">
+                    <label for="name">姓名 (Name)</label>
+                    <input type="text" id="name" placeholder="請輸入姓名" required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="age">年紀 (Age)</label>
+                    <input type="number" id="age" placeholder="請輸入年紀" min="0" max="150" required autocomplete="off">
+                </div>
+                <button type="submit" class="btn-submit">送出資料</button>
+            </form>
+        </div>
+
+        <!-- 右側：用戶清單 -->
+        <div class="glass-panel">
+            <div class="user-list-header">
+                <h2>現有用戶清單</h2>
+                <div class="user-count" id="userCount">0 位成員</div>
+            </div>
+            <div class="user-cards-container" id="userCardsContainer">
+                <div class="no-data">載入中...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 訊息通知 -->
+    <div id="toast" class="toast">提示訊息</div>
+
+    <script>
+        const userForm = document.getElementById('userForm');
+        const userCardsContainer = document.getElementById('userCardsContainer');
+        const userCount = document.getElementById('userCount');
+        const toast = document.getElementById('toast');
+
+        // 顯示 Toast 訊息
+        function showToast(message, type = 'info') {
+            toast.textContent = message;
+            toast.className = 'toast'; // reset
+            if (type === 'success') {
+                toast.classList.add('toast-success');
+            }
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 獲取所有用戶並渲染
+        async function fetchUsers() {
+            try {
+                const response = await fetch('/user/list');
+                if (!response.ok) throw new Error('獲取資料失敗');
+                const users = await response.json();
+                
+                userCount.textContent = `${users.length} 位成員`;
+                
+                if (users.length === 0) {
+                    userCardsContainer.innerHTML = '<div class="no-data">目前尚無用戶資料，請從左側新增。</div>';
+                    return;
+                }
+
+                userCardsContainer.innerHTML = '';
+                users.forEach((user, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'user-card';
+                    card.style.animationDelay = `${index * 0.05}s`;
+                    card.innerHTML = `
+                        <div class="user-info">
+                            <div class="user-name">${escapeHTML(user.name)}</div>
+                            <div class="user-age">${user.age} 歲</div>
+                        </div>
+                        <button class="btn-delete" onclick="deleteUser(${user.id}, this)">刪除</button>
+                    `;
+                    userCardsContainer.appendChild(card);
+                });
+            } catch (error) {
+                userCardsContainer.innerHTML = `<div class="no-data" style="color: #ff758c;">連線失敗：${error.message}</div>`;
+            }
+        }
+
+        // 新增用戶
+        userForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('name');
+            const ageInput = document.getElementById('age');
+
+            const payload = {
+                name: nameInput.value.trim(),
+                age: parseInt(ageInput.value)
+            };
+
+            try {
+                const response = await fetch('/user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    showToast('用戶新增成功！', 'success');
+                    nameInput.value = '';
+                    ageInput.value = '';
+                    fetchUsers();
+                } else {
+                    showToast(data.error || '新增失敗');
+                }
+            } catch (error) {
+                showToast('伺服器連線失敗');
+            }
+        });
+
+        // 刪除用戶
+        async function deleteUser(id, buttonEl) {
+            if (!confirm('您確定要刪除該用戶嗎？')) return;
+            
+            const cardEl = buttonEl.closest('.user-card');
+
+            try {
+                const response = await fetch(`/user?id=${id}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    showToast('用戶已成功刪除！', 'success');
+                    // 加上淡出動畫後再更新列表
+                    cardEl.classList.add('fade-out');
+                    setTimeout(() => {
+                        fetchUsers();
+                    }, 300);
+                } else {
+                    showToast(data.error || '刪除失敗');
+                }
+            } catch (error) {
+                showToast('伺服器連線失敗');
+            }
+        }
+
+        // 防 XSS 注入
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+
+        // 首次載入
+        fetchUsers();
+    </script>
+</body>
+</html>

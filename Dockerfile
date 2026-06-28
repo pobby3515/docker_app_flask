@@ -7,6 +7,7 @@ WORKDIR /app
 # 複製專案相關設定與原始碼
 COPY pyproject.toml README.md ./
 COPY app.py ./
+COPY templates/ ./templates/
 
 # 安裝相依套件與專案
 RUN pip install --no-cache-dir .
